@@ -314,10 +314,50 @@ configure_screenshot_clipboard_shortcut() {
   fi
 }
 
+chrome_shortcut_is_saved() {
+  local saved
+  saved="$(/usr/bin/defaults export com.google.Chrome - 2>/dev/null | \
+    /usr/bin/plutil -extract "NSUserKeyEquivalents.$1" raw -o - - 2>/dev/null)"
+  [ "$saved" = "$2" ]
+}
+
+configure_chrome_navigation_shortcuts() {
+  if ! is_true "$CONFIGURE_CHROME_NAVIGATION_SHORTCUTS"; then
+    log_skip "Chrome 뒤로·앞으로 단축키: config에서 유지"
+    return 0
+  fi
+
+  # ^는 Control 키를 뜻한다.
+  if chrome_shortcut_is_saved "뒤로" "^a" && chrome_shortcut_is_saved "앞으로" "^s"; then
+    log_done "Chrome 뒤로·앞으로 단축키: Control-A, Control-S"
+    return 0
+  fi
+
+  log_change "Chrome 뒤로·앞으로 단축키를 Control-A, Control-S로 설정합니다."
+  if [ "$DRY_RUN" -eq 1 ]; then
+    return 0
+  fi
+
+  backup_defaults_domain com.google.Chrome chrome-before-shortcuts.plist || return 0
+  # -dict-add는 Chrome에 이미 등록된 다른 단축키를 유지한다.
+  if ! /usr/bin/defaults write com.google.Chrome NSUserKeyEquivalents \
+    -dict-add "뒤로" "^a" "앞으로" "^s"; then
+    log_error "Chrome 단축키를 저장하지 못했습니다."
+    return 1
+  fi
+
+  if chrome_shortcut_is_saved "뒤로" "^a" && chrome_shortcut_is_saved "앞으로" "^s"; then
+    log_ok "Chrome 단축키 저장 확인. Chrome이 실행 중이면 종료 후 다시 여세요."
+  else
+    log_warn "Chrome 단축키를 저장했지만 확인하지 못했습니다."
+  fi
+}
+
 configure_input_environment() {
   section "한글 입력과 단축키"
 
   configure_gureum_han2
+  configure_chrome_navigation_shortcuts
 
   if [ ! -x /usr/bin/osascript ]; then
     log_warn "osascript를 사용할 수 없어 입력 환경 자동화를 건너뜁니다."

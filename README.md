@@ -36,6 +36,7 @@ cd mac-bootstrap
 | 받아쓰기 | 단축키와 fn 연타 활성화 안내 해제, 해제 저장 실패 시 드문 조합으로 변경 |
 | Spotlight | `Command-Space`, `Option-Command-Space` 단축키 해제 |
 | 스크린샷 | `Control-Shift-S`로 선택 영역을 캡처해 클립보드에 복사 |
+| Chrome | 한국어 메뉴 기준 `Control-A`로 뒤로, `Control-S`로 앞으로 이동 (실행 중이면 Chrome 재시작 필요) |
 | zsh | history, prompt와 자주 사용하는 alias 적용 |
 | Vim | 줄 번호, 4칸 Tab·들여쓰기, 상태 줄, cindent, syntax 적용 |
 | Git | global 이름, 이메일, 기본 branch 적용 |
@@ -195,6 +196,7 @@ CONFIGURE_CAPS_LOCK_INPUT_SWITCH=true
 DISABLE_DICTATION_SHORTCUT=true
 DISABLE_SPOTLIGHT_SHORTCUTS=true
 CONFIGURE_SCREENSHOT_CLIPBOARD_SHORTCUT=true
+CONFIGURE_CHROME_NAVIGATION_SHORTCUTS=true
 
 MANAGE_ZSH=true
 RELOAD_ZSH_AFTER_SETUP=true

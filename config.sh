@@ -43,6 +43,10 @@ DISABLE_SPOTLIGHT_SHORTCUTS=true
 # 선택한 화면 영역을 클립보드에 복사하는 단축키를 Control-Shift-S로 설정한다.
 CONFIGURE_SCREENSHOT_CLIPBOARD_SHORTCUT=true
 
+# Chrome의 뒤로·앞으로 메뉴 단축키를 Control-A, Control-S로 설정한다.
+# 메뉴 이름으로 연결되므로 Chrome이 한국어일 때만 동작한다.
+CONFIGURE_CHROME_NAVIGATION_SHORTCUTS=true
+
 # 관리되는 zsh 설정을 ~/.zshrc에서 불러오도록 구성한다.
 MANAGE_ZSH=true
 
