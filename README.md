@@ -36,7 +36,7 @@ cd mac-bootstrap
 | 받아쓰기 | 단축키와 fn 연타 활성화 안내 해제, 해제 저장 실패 시 드문 조합으로 변경 |
 | Spotlight | `Command-Space`, `Option-Command-Space` 단축키 해제 |
 | 스크린샷 | `Control-Shift-S`로 선택 영역을 캡처해 클립보드에 복사 |
-| Chrome | 한국어 메뉴 기준 `Control-A`로 뒤로, `Control-S`로 앞으로 이동 (실행 중이면 Chrome 재시작 필요) |
+| Chrome | 한국어 메뉴 기준 `Control-A`로 뒤로, `Control-S`로 앞으로 이동 |
 | zsh | history, prompt와 자주 사용하는 alias 적용 |
 | Vim | 줄 번호, 4칸 Tab·들여쓰기, 상태 줄, cindent, syntax 적용 |
 | Git | global 이름, 이메일, 기본 branch 적용 |
@@ -260,6 +260,17 @@ plist 목록에 항목만 있다고 성공으로 처리하거나 plist를 직접
 - symbolic hotkey ID `65`: Spotlight 분류의 Finder 검색 단축키 비활성화
 - symbolic hotkey ID `31`: 선택 영역을 클립보드에 복사하는 단축키를 `Control-Shift-S`로 설정
 
+Chrome 단축키는 시스템 설정의 앱 단축키 화면에서 직접 추가할 때와 같은 순서로 적용한다.
+
+1. `com.google.Chrome`의 `NSUserKeyEquivalents`에 `뒤로`, `앞으로` 단축키를 저장한다.
+2. `com.apple.universalaccess`의 `com.apple.custommenu.apps`에 Chrome을 등록해
+   시스템 설정의 앱 단축키 화면에 표시한다.
+3. 실행 중인 Chrome에 단축키 변경 알림을 보낸다. Chrome 창으로 전환할 때 적용되므로
+   재시작할 필요가 없다.
+
+시스템 설정이 이미 열려 있었다면 닫았다가 다시 열어 확인한다.
+`CONFIGURE_CHROME_NAVIGATION_SHORTCUTS=false`로 이 단계를 끌 수 있다.
+
 구조가 예상과 다르거나 MDM 정책으로 변경이 차단되면 해당 단계만 경고를
 출력하고 다음 단계로 넘어간다. 이 경우 다음 경로에서 직접 변경한다.
 
@@ -268,6 +279,7 @@ plist 목록에 항목만 있다고 성공으로 처리하거나 plist를 직접
 시스템 설정 > 키보드 > 키보드 단축키 > 보조 키
 시스템 설정 > 키보드 > 키보드 단축키 > Spotlight
 시스템 설정 > 키보드 > 키보드 단축키 > 스크린샷
+시스템 설정 > 키보드 > 키보드 단축키 > 앱 단축키
 ```
 
 ## 백업
@@ -285,6 +297,8 @@ plist 목록에 항목만 있다고 성공으로 처리하거나 plist를 직접
 - `hitoolbox-before-dictation.plist`
 - `current-host-global-preferences.plist`
 - `symbolic-hotkeys.plist`
+- `chrome-before-shortcuts.plist`
+- `universalaccess-before-chrome.plist`
 - `zshrc.before-bootstrap`
 - `vimrc.before-bootstrap`
 

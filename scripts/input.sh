@@ -3,6 +3,7 @@
 CAPS_LOCK_HELPER="$SCRIPT_DIR/scripts/helpers/caps-lock-fn.js"
 HOTKEY_HELPER="$SCRIPT_DIR/scripts/helpers/symbolic-hotkeys.js"
 GUREUM_HELPER="$SCRIPT_DIR/scripts/helpers/gureum-input-source.swift"
+APP_SHORTCUTS_HELPER="$SCRIPT_DIR/scripts/helpers/app-shortcuts.js"
 HOTKEYS_BACKED_UP=0
 
 # USB HID usage 값. imac-setup과 같은 Caps Lock -> fn(지구본) 매핑이다.
@@ -321,14 +322,37 @@ chrome_shortcut_is_saved() {
   [ "$saved" = "$2" ]
 }
 
+chrome_shortcuts_are_saved() {
+  # ^는 Control 키를 뜻한다.
+  chrome_shortcut_is_saved "뒤로" "^a" && chrome_shortcut_is_saved "앞으로" "^s"
+}
+
+# 시스템 설정의 앱 단축키 화면은 이 목록에 있는 앱만 표시한다.
+chrome_is_in_app_shortcut_list() {
+  /usr/bin/defaults read com.apple.universalaccess com.apple.custommenu.apps 2>/dev/null | \
+    /usr/bin/grep -Eq '^ *"?com\.google\.Chrome"?,?$'
+}
+
+add_chrome_to_app_shortcut_list() {
+  backup_defaults_domain com.apple.universalaccess universalaccess-before-chrome.plist || return 1
+  if default_read com.apple.universalaccess com.apple.custommenu.apps; then
+    /usr/bin/defaults write com.apple.universalaccess com.apple.custommenu.apps \
+      -array-add com.google.Chrome >/dev/null 2>&1
+  else
+    # NSGlobalDomain은 화면의 "모든 응용 프로그램" 항목이다.
+    /usr/bin/defaults write com.apple.universalaccess com.apple.custommenu.apps \
+      -array NSGlobalDomain com.google.Chrome >/dev/null 2>&1
+  fi
+  chrome_is_in_app_shortcut_list
+}
+
 configure_chrome_navigation_shortcuts() {
   if ! is_true "$CONFIGURE_CHROME_NAVIGATION_SHORTCUTS"; then
     log_skip "Chrome 뒤로·앞으로 단축키: config에서 유지"
     return 0
   fi
 
-  # ^는 Control 키를 뜻한다.
-  if chrome_shortcut_is_saved "뒤로" "^a" && chrome_shortcut_is_saved "앞으로" "^s"; then
+  if chrome_shortcuts_are_saved && chrome_is_in_app_shortcut_list; then
     log_done "Chrome 뒤로·앞으로 단축키: Control-A, Control-S"
     return 0
   fi
@@ -338,18 +362,32 @@ configure_chrome_navigation_shortcuts() {
     return 0
   fi
 
-  backup_defaults_domain com.google.Chrome chrome-before-shortcuts.plist || return 0
-  # -dict-add는 Chrome에 이미 등록된 다른 단축키를 유지한다.
-  if ! /usr/bin/defaults write com.google.Chrome NSUserKeyEquivalents \
-    -dict-add "뒤로" "^a" "앞으로" "^s"; then
-    log_error "Chrome 단축키를 저장하지 못했습니다."
-    return 1
+  if ! chrome_shortcuts_are_saved; then
+    backup_defaults_domain com.google.Chrome chrome-before-shortcuts.plist || return 0
+    # -dict-add는 Chrome에 이미 등록된 다른 단축키를 유지한다.
+    if ! /usr/bin/defaults write com.google.Chrome NSUserKeyEquivalents \
+      -dict-add "뒤로" "^a" "앞으로" "^s"; then
+      log_error "Chrome 단축키를 저장하지 못했습니다."
+      return 1
+    fi
+    if ! chrome_shortcuts_are_saved; then
+      log_warn "Chrome 단축키를 저장했지만 확인하지 못했습니다."
+      return 0
+    fi
+  fi
+  log_ok "Chrome 단축키 저장 확인"
+
+  if chrome_is_in_app_shortcut_list || add_chrome_to_app_shortcut_list; then
+    log_ok "시스템 설정의 앱 단축키 목록에 Chrome 등록 확인"
+  else
+    log_warn "시스템 설정의 앱 단축키 목록에 Chrome을 등록하지 못했습니다. 화면에는 보이지 않지만 단축키는 저장되어 있습니다."
   fi
 
-  if chrome_shortcut_is_saved "뒤로" "^a" && chrome_shortcut_is_saved "앞으로" "^s"; then
-    log_ok "Chrome 단축키 저장 확인. Chrome이 실행 중이면 종료 후 다시 여세요."
+  # 저장만 하면 실행 중인 Chrome은 바뀐 단축키를 모른다.
+  if /usr/bin/osascript -l JavaScript "$APP_SHORTCUTS_HELPER" com.google.Chrome >/dev/null 2>&1; then
+    log_ok "단축키 변경 알림 전송. Chrome이 켜져 있으면 Chrome 창으로 전환할 때 적용됩니다."
   else
-    log_warn "Chrome 단축키를 저장했지만 확인하지 못했습니다."
+    log_warn "실행 중인 Chrome에 단축키 변경을 알리지 못했습니다. Chrome을 완전히 종료한 뒤 다시 여세요."
   fi
 }
 
