@@ -35,8 +35,43 @@ configure_core_macos() {
     "$AUTOMATIC_CAPITALIZATION" "자동으로 대문자 시작"
 }
 
+disable_auto_brightness() {
+  if ! is_true "$DISABLE_AUTO_BRIGHTNESS"; then
+    log_skip "자동으로 밝기 조절: config에서 유지"
+    return 0
+  fi
+  if [ ! -x /usr/bin/swift ]; then
+    log_warn "Swift를 사용할 수 없어 자동으로 밝기 조절을 끄지 못했습니다."
+    return 0
+  fi
+
+  local helper="$SCRIPT_DIR/scripts/helpers/display-brightness.swift"
+  local result
+  result="$(/usr/bin/swift "$helper" auto-status 2>&1)"
+  if [ "$?" -ne 0 ]; then
+    log_warn "자동으로 밝기 조절 확인 실패: $result"
+    return 0
+  fi
+  case "${result##*$'\n'}" in
+    off) log_done "자동으로 밝기 조절: 끔"; return 0 ;;
+    unsupported) log_skip "자동으로 밝기 조절: 지원하지 않는 화면"; return 0 ;;
+  esac
+  log_change "자동으로 밝기 조절: 켬 -> 끔"
+  [ "$DRY_RUN" -eq 0 ] || return 0
+  result="$(/usr/bin/swift "$helper" auto-off 2>&1)"
+  if [ "$?" -ne 0 ]; then
+    log_warn "자동으로 밝기 조절 끄기 실패: $result"
+  else
+    log_ok "자동으로 밝기 조절 끔 적용 확인"
+  fi
+}
+
 configure_display_brightness() {
   section "화면 밝기"
+
+  # 자동 조절이 켜져 있으면 지정한 밝기가 다시 바뀌므로 먼저 끈다.
+  disable_auto_brightness
+
   if [ -z "$DISPLAY_BRIGHTNESS_PERCENT" ]; then
     log_skip "화면 밝기: config에서 유지"
     return 0

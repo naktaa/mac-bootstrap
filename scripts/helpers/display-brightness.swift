@@ -10,10 +10,10 @@ func fail(_ message: String) -> Never {
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-guard arguments == ["status"] ||
+guard ["status", "auto-status", "auto-off"].contains(arguments.first ?? "") && arguments.count == 1 ||
     (arguments.count == 2 && arguments[0] == "set" &&
      Int(arguments[1]).map({ (0...100).contains($0) }) == true) else {
-    fail("usage: display-brightness.swift status | set <0-100>")
+    fail("usage: display-brightness.swift status | set <0-100> | auto-status | auto-off")
 }
 
 var displays = [CGDirectDisplayID](repeating: 0, count: 16)
@@ -30,6 +30,39 @@ guard let library = dlopen("/System/Library/PrivateFrameworks/DisplayServices.fr
     fail("DisplayServices를 사용할 수 없습니다.")
 }
 defer { dlclose(library) }
+
+// 자동 밝기(주변광 보정). 지원 여부와 상태는 1바이트 Bool로 전달된다.
+if arguments[0].hasPrefix("auto-") {
+    typealias HasAuto = @convention(c) (UInt32) -> Bool
+    typealias GetAuto = @convention(c) (UInt32, UnsafeMutablePointer<Bool>) -> Int32
+    typealias SetAuto = @convention(c) (UInt32, Bool) -> Int32
+    guard let hasSymbol = dlsym(library, "DisplayServicesHasAmbientLightCompensation"),
+          let getSymbol = dlsym(library, "DisplayServicesAmbientLightCompensationEnabled"),
+          let setSymbol = dlsym(library, "DisplayServicesEnableAmbientLightCompensation") else {
+        fail("이 macOS에서는 자동 밝기 API를 사용할 수 없습니다.")
+    }
+    guard unsafeBitCast(hasSymbol, to: HasAuto.self)(display) else {
+        print("unsupported")
+        exit(0)
+    }
+    let getAuto = unsafeBitCast(getSymbol, to: GetAuto.self)
+    func readAuto() -> Bool {
+        var enabled = false
+        guard getAuto(display, &enabled) == 0 else { fail("자동 밝기 상태를 읽지 못했습니다.") }
+        return enabled
+    }
+    if arguments[0] == "auto-off" {
+        guard unsafeBitCast(setSymbol, to: SetAuto.self)(display, false) == 0 else {
+            fail("자동 밝기를 끄지 못했습니다.")
+        }
+        // 반영이 늦을 수 있으므로 최대 1초까지 기다린다.
+        for _ in 0..<10 where readAuto() { usleep(100_000) }
+        guard !readAuto() else { fail("자동 밝기가 꺼졌는지 확인하지 못했습니다.") }
+    }
+    print(readAuto() ? "on" : "off")
+    exit(0)
+}
+
 typealias GetBrightness = @convention(c) (UInt32, UnsafeMutablePointer<Float>) -> Int32
 typealias SetBrightness = @convention(c) (UInt32, Float) -> Int32
 guard let getSymbol = dlsym(library, "DisplayServicesGetBrightness"),

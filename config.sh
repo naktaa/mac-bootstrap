@@ -22,6 +22,9 @@ INITIAL_KEY_REPEAT=15
 # 키보드 텍스트 입력 설정의 "자동으로 대문자 시작"을 끈다.
 AUTOMATIC_CAPITALIZATION=false
 
+# 디스플레이 설정의 "자동으로 밝기 조절"을 끈다. false면 현재 상태를 유지한다.
+DISABLE_AUTO_BRIGHTNESS=true
+
 # 내장 화면 밝기를 0~100%로 설정한다. 빈 문자열이면 현재 밝기를 유지한다.
 DISPLAY_BRIGHTNESS_PERCENT=90
 
